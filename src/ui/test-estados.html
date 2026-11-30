@@ -1,0 +1,266 @@
+﻿<!DOCTYPE html>
+<html lang=\"pt-BR\">
+<head>
+    <meta charset=\"UTF-8\">
+    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">
+    <title>Mel Avatar - Teste dos 8 Estados</title>
+    <style>
+        body { margin: 0; padding: 20px; background: #1a1a2e; font-family: system-ui; color: #eee; }
+        .test-container { max-width: 900px; margin: 0 auto; }
+        h1 { text-align: center; color: #FFD700; }
+        .avatar-frame { 
+            width: 400px; height: 500px; 
+            border: 2px solid #FFD700; 
+            border-radius: 12px; 
+            overflow: hidden; 
+            background: rgba(255,255,255,0.02);
+            box-shadow: 0 0 30px rgba(255,215,0,0.2);
+        }
+        .controls-panel { 
+            margin-top: 20px; padding: 20px; 
+            background: rgba(255,215,0,0.1); 
+            border-radius: 12px; 
+            border: 1px solid #FFD700;
+        }
+        .btn-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 15px; }
+        .btn { 
+            padding: 12px; border: none; border-radius: 8px; 
+            background: linear-gradient(135deg, #FFD700, #FFA500); 
+            color: #1a1a2e; font-weight: 600; cursor: pointer; 
+            transition: transform 0.1s, box-shadow 0.2s;
+        }
+        .btn:hover { transform: scale(1.02); box-shadow: 0 4px 12px rgba(255,215,0,0.4); }
+        .btn:active { transform: scale(0.98); }
+        .btn.active { background: linear-gradient(135deg, #FF6B6B, #EE5A5A); color: white; }
+        .row { display: flex; gap: 15px; align-items: center; flex-wrap: wrap; margin-bottom: 15px; }
+        label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+        input[type=range] { flex: 1; max-width: 200px; }
+        .log { 
+            background: #0f0f1a; border: 1px solid #333; 
+            border-radius: 8px; padding: 15px; 
+            font-family: monospace; font-size: 13px; 
+            max-height: 200px; overflow: auto;
+        }
+        .log-entry { margin: 4px 0; padding: 4px 8px; border-radius: 4px; }
+        .log-entry.state { background: rgba(255,215,0,0.2); }
+        .log-entry.viseme { background: rgba(231,76,60,0.2); }
+        .log-entry.control { background: rgba(39,174,96,0.2); }
+        .status-bar { 
+            display: flex; justify-content: space-between; 
+            padding: 10px 15px; background: rgba(255,215,0,0.1); 
+            border-radius: 8px; margin-bottom: 20px; font-size: 14px;
+        }
+        .status-item { display: flex; align-items: center; gap: 8px; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; }
+        .dot.active { background: #27AE60; box-shadow: 0 0 8px #27AE60; }
+        .dot.inactive { background: #666; }
+    </style>
+</head>
+<body>
+    <div class=\"test-container\">
+        <h1>🧪 Mel Avatar - Validação dos 8 Estados</h1>
+        
+        <div class=\"status-bar\">
+            <div class=\"status-item\">
+                <span class=\"dot\" id=\"dotState\"></span>
+                <span>Estado: <strong id=\"currentState\">idle</strong></span>
+            </div>
+            <div class=\"status-item\">
+                <span class=\"dot\" id=\"dotMuted\"></span>
+                <span>Mudo: <strong id=\"currentMuted\">Não</strong></span>
+            </div>
+            <div class=\"status-item\">
+                <span class=\"dot\" id=\"dotPaused\"></span>
+                <span>Pausado: <strong id=\"currentPaused\">Não</strong></span>
+            </div>
+            <div class=\"status-item\">
+                <span class=\"dot\" id=\"dotViseme\"></span>
+                <span>Visema: <strong id=\"currentVisema\">sil</strong></span>
+            </div>
+        </div>
+        
+        <div class=\"avatar-frame\">
+            <iframe id=\"avatarIframe\" src=\"src/index.html\" style=\"width:100%;height:100%;border:none;background:transparent;\"></iframe>
+        </div>
+        
+        <div class=\"controls-panel\">
+            <h3>Controles de Estado</h3>
+            <div class=\"btn-grid\">
+                <button class=\"btn\" data-state=\"idle\" onclick=\"setState('idle')\">1. Idle</button>
+                <button class=\"btn\" data-state=\"ouvindo\" onclick=\"setState('ouvindo')\">2. Ouvindo</button>
+                <button class=\"btn\" data-state=\"pensando\" onclick=\"setState('pensando')\">3. Pensando</button>
+                <button class=\"btn\" data-state=\"falando\" onclick=\"setState('falando')\">4. Falando</button>
+                <button class=\"btn\" data-state=\"feliz\" onclick=\"setState('feliz')\">5. Feliz</button>
+                <button class=\"btn\" data-state=\"confusa\" onclick=\"setState('confusa')\">6. Confusa</button>
+                <button class=\"btn\" data-state=\"alerta\" onclick=\"setState('alerta')\">7. Alerta</button>
+                <button class=\"btn\" data-state=\"dormindo\" onclick=\"setState('dormindo')\">8. Dormindo</button>
+            </div>
+            
+            <h3>Controles de UI</h3>
+            <div class=\"row\">
+                <button class=\"btn\" id=\"btnMudoTest\" onclick=\"toggleMudo()\">🔇 Silenciar</button>
+                <button class=\"btn\" id=\"btnPausarTest\" onclick=\"togglePausar()\">⏸️ Pausar</button>
+                <button class=\"btn\" onclick=\"cycleStates()\">🔄 Ciclo Automático (4s)</button>
+                <button class=\"btn\" onclick=\"testLipSync()\">👄 Testar Lip Sync</button>
+            </div>
+            
+            <h3>Lip Sync Personalizado</h3>
+            <div class=\"row\">
+                <input type=\"text\" id=\"lipSyncText\" value=\"Olá, eu sou a Mel, sua assistente virtual!\" style=\"flex:1;padding:10px;border-radius:8px;border:1px solid #444;background:#0f0f1a;color:#eee;\">
+                <button class=\"btn\" onclick=\"customLipSync()\">Gerar Visemas</button>
+            </div>
+            <div class=\"row\">
+                <label>Duração (s): <input type=\"range\" id=\"lipSyncDur\" min=\"1\" max=\"10\" value=\"3\" step=\"0.5\"></label>
+                <span id=\"durVal\">3s</span>
+            </div>
+            
+            <h3>Log de Eventos</h3>
+            <div class=\"log\" id=\"eventLog\"></div>
+        </div>
+    </div>
+
+    <script>
+        let avatar = null;
+        let autoCycle = false;
+        let cycleInterval = null;
+        const states = ['idle', 'ouvindo', 'pensando', 'falando', 'feliz', 'confusa', 'alerta', 'dormindo'];
+        let cycleIndex = 0;
+        
+        // Wait for iframe to load
+        const iframe = document.getElementById('avatarIframe');
+        iframe.onload = () => {
+            avatar = iframe.contentWindow.melAvatar;
+            if (avatar) {
+                log('Avatar carregado com sucesso!', 'state');
+                updateUI();
+            } else {
+                log('Aguardando avatar inicializar...', 'state');
+                setTimeout(() => {
+                    avatar = iframe.contentWindow.melAvatar;
+                    if (avatar) {
+                        log('Avatar pronto!', 'state');
+                        updateUI();
+                    }
+                }, 1000);
+            }
+        };
+        
+        function log(msg, type = 'state') {
+            const logDiv = document.getElementById('eventLog');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry ' + type;
+            entry.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg;
+            logDiv.insertBefore(entry, logDiv.firstChild);
+            if (logDiv.children.length > 50) logDiv.removeChild(logDiv.lastChild);
+        }
+        
+        function updateUI() {
+            if (!avatar) return;
+            document.getElementById('currentState').textContent = avatar.getState();
+            document.getElementById('currentMuted').textContent = avatar.isMuted() ? 'Sim' : 'Não';
+            document.getElementById('currentPaused').textContent = avatar.isPaused() ? 'Sim' : 'Não';
+            document.getElementById('currentVisema').textContent = avatar.visemaAtual || 'sil';
+            
+            document.getElementById('dotState').className = 'dot ' + (avatar.getState() !== 'idle' ? 'active' : 'inactive');
+            document.getElementById('dotMuted').className = 'dot ' + (avatar.isMuted() ? 'active' : 'inactive');
+            document.getElementById('dotPaused').className = 'dot ' + (avatar.isPaused() ? 'active' : 'inactive');
+            document.getElementById('dotViseme').className = 'dot ' + (avatar.visemaAtual !== 'sil' ? 'active' : 'inactive');
+            
+            // Update button states
+            states.forEach(s => {
+                const btn = document.querySelector('[data-state=\"' + s + '\"]');
+                if (btn) btn.classList.toggle('active', avatar.getState() === s);
+            });
+            document.getElementById('btnMudoTest').classList.toggle('active', avatar.isMuted());
+            document.getElementById('btnPausarTest').classList.toggle('active', avatar.isPaused());
+        }
+        
+        function setState(state) {
+            if (avatar) {
+                avatar.setState(state);
+                log('Estado alterado para: ' + state, 'state');
+                updateUI();
+            }
+        }
+        
+        function toggleMudo() {
+            if (avatar) {
+                avatar.toggleMudo();
+                log('Mudo: ' + (avatar.isMuted() ? 'Ativado' : 'Desativado'), 'control');
+                updateUI();
+            }
+        }
+        
+        function togglePausar() {
+            if (avatar) {
+                avatar.togglePausar();
+                log('Pausado: ' + (avatar.isPaused() ? 'Sim' : 'Não'), 'control');
+                updateUI();
+            }
+        }
+        
+        function cycleStates() {
+            autoCycle = !autoCycle;
+            const btn = event.target;
+            if (autoCycle) {
+                btn.textContent = '⏹️ Parar Ciclo';
+                btn.classList.add('active');
+                cycleIndex = 0;
+                cycleInterval = setInterval(() => {
+                    if (avatar && !avatar.isPaused()) {
+                        setState(states[cycleIndex]);
+                        cycleIndex = (cycleIndex + 1) % states.length;
+                    }
+                }, 4000);
+                // Trigger first immediately
+                setState(states[0]);
+                cycleIndex = 1;
+            } else {
+                btn.textContent = '🔄 Ciclo Automático (4s)';
+                btn.classList.remove('active');
+                clearInterval(cycleInterval);
+            }
+        }
+        
+        function testLipSync() {
+            if (avatar) {
+                setState('falando');
+                avatar.simulateVisemas('Olá! Esta é uma demonstração de sincronização labial com visemas.');
+                log('Lip sync iniciado para frase de teste', 'viseme');
+            }
+        }
+        
+        function customLipSync() {
+            if (avatar) {
+                const text = document.getElementById('lipSyncText').value;
+                const dur = parseFloat(document.getElementById('lipSyncDur').value);
+                const gen = new iframe.contentWindow.LipSyncGenerator();
+                const data = gen.gerar_do_texto(text, dur);
+                avatar.setState('falando');
+                avatar.setVisemes(data.frames);
+                log('Lip sync customizado: \"' + text + '\" (' + dur + 's, ' + data.frames.length + ' frames)', 'viseme');
+            }
+        }
+        
+        // Update duration display
+        document.getElementById('lipSyncDur').addEventListener('input', (e) => {
+            document.getElementById('durVal').textContent = e.target.value + 's';
+        });
+        
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT') return;
+            const num = parseInt(e.key);
+            if (num >= 1 && num <= 8) setState(states[num - 1]);
+            if (e.key === ' ') { e.preventDefault(); togglePausar(); }
+            if (e.key.toLowerCase() === 'm') toggleMudo();
+            if (e.key === 'Escape') cycleStates(); // Stop cycle
+        });
+        
+        // Poll for visema updates
+        setInterval(updateUI, 100);
+        
+        log('Teste iniciado. Use teclas 1-8, Espaço, M, ESC.', 'state');
+    </script>
+</body>
+</html>

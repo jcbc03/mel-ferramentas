@@ -1,0 +1,42 @@
+﻿<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 500\" width=\"400\" height=\"500\">
+  <title>Mel — idle — estado neutro</title>
+  <defs>
+    <linearGradient id=\"grad-idle\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\">
+      <stop offset=\"0%\" stop-color=\"#FFF8E7\"/>
+      <stop offset=\"100%\" stop-color=\"#FFE4B5\"/>
+    </linearGradient>
+    <filter id=\"glow\" x=\"-50%\" y=\"-50%\" width=\"200%\" height=\"200%\">
+      <feGaussianBlur stdDeviation=\"3\" result=\"blur\"/>
+      <feMerge><feMergeNode in=\"blur\"/><feMergeNode in=\"SourceGraphic\"/></feMerge>
+    </filter>
+  </defs>
+  <g filter=\"url(#glow)\">
+    <!-- Corpo -->
+    <ellipse cx=\"200\" cy=\"380\" rx=\"140\" ry=\"100\" fill=\"url(#grad-idle)\" stroke=\"#FFD700\" stroke-width=\"2\"/>
+    <!-- Cabeça -->
+    <ellipse cx=\"200\" cy=\"200\" rx=\"110\" ry=\"100\" fill=\"url(#grad-idle)\" stroke=\"#FFD700\" stroke-width=\"2\"/>
+    <!-- Orelhas -->
+    <ellipse cx=\"90\" cy=\"190\" rx=\"25\" ry=\"35\" fill=\"url(#grad-idle)\" stroke=\"#FFD700\" stroke-width=\"1.5\"/>
+    <ellipse cx=\"310\" cy=\"190\" rx=\"25\" ry=\"35\" fill=\"url(#grad-idle)\" stroke=\"#FFD700\" stroke-width=\"1.5\"/>
+    <!-- Olhos -->
+    <g>
+      <ellipse cx=\"150\" cy=\"170\" rx=\"35\" ry=\"40\" fill=\"white\" stroke=\"#333\" stroke-width=\"1.5\"/>
+      <ellipse cx=\"150\" cy=\"170\" rx=\"18\" ry=\"22\" fill=\"#4A90D9\"/>
+      <ellipse cx=\"150\" cy=\"170\" rx=\"8\" ry=\"10\" fill=\"#1A3A5C\"/>
+      <ellipse cx=\"142\" cy=\"162\" rx=\"5\" ry=\"5\" fill=\"white\" opacity=\"0.9\"/>
+      <ellipse cx=\"155\" cy=\"178\" rx=\"3\" ry=\"3\" fill=\"white\" opacity=\"0.5\"/>
+    </g>
+    <g>
+      <ellipse cx=\"250\" cy=\"170\" rx=\"35\" ry=\"40\" fill=\"white\" stroke=\"#333\" stroke-width=\"1.5\"/>
+      <ellipse cx=\"250\" cy=\"170\" rx=\"18\" ry=\"22\" fill=\"#4A90D9\"/>
+      <ellipse cx=\"250\" cy=\"170\" rx=\"8\" ry=\"10\" fill=\"#1A3A5C\"/>
+      <ellipse cx=\"242\" cy=\"162\" rx=\"5\" ry=\"5\" fill=\"white\" opacity=\"0.9\"/>
+      <ellipse cx=\"255\" cy=\"178\" rx=\"3\" ry=\"3\" fill=\"white\" opacity=\"0.5\"/>
+    </g>
+    <!-- Sobrancelhas -->
+    <path d=\"M120,130 Q150,115 180,130\" stroke=\"#333\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>
+    <path d=\"M220,130 Q250,115 280,130\" stroke=\"#333\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>
+    <!-- Boca neutra -->
+    <path d=\"M150,280 Q200,310 250,280\" stroke=\"#333\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>
+  </g>
+</svg>

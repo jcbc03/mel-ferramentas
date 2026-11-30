@@ -1,0 +1,238 @@
+﻿<!DOCTYPE html>
+<html lang=\"pt-BR\">
+<head>
+    <meta charset=\"UTF-8\">
+    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">
+    <title>Mel - Avatar</title>
+    <link rel=\"stylesheet\" href=\"styles/main.css\">
+</head>
+<body>
+    <div id=\"app\" class=\"avatar-container\">
+        <!-- Avatar SVG -->
+        <div class=\"avatar-wrapper\" id=\"avatarWrapper\">
+            <svg class=\"avatar-svg\" id=\"avatarSvg\" viewBox=\"0 0 400 500\" preserveAspectRatio=\"xMidYMid meet\">
+                <defs>
+                    <!-- Gradientes para os estados -->
+                    <linearGradient id=\"grad-idle\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\">
+                        <stop offset=\"0%\" stop-color=\"#FFF8E7\"/>
+                        <stop offset=\"100%\" stop-color=\"#FFE4B5\"/>
+                    </linearGradient>
+                    <linearGradient id=\"grad-ouvindo\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\">
+                        <stop offset=\"0%\" stop-color=\"#E8F5FF\"/>
+                        <stop offset=\"100%\" stop-color=\"#B8E0FF\"/>
+                    </linearGradient>
+                    <linearGradient id=\"grad-pensando\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\">
+                        <stop offset=\"0%\" stop-color=\"#F0E8FF\"/>
+                        <stop offset=\"100%\" stop-color=\"#D8C8FF\"/>
+                    </linearGradient>
+                    <linearGradient id=\"grad-falando\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\">
+                        <stop offset=\"0%\" stop-color=\"#FFE8E8\"/>
+                        <stop offset=\"100%\" stop-color=\"#FFC8C8\"/>
+                    </linearGradient>
+                    <linearGradient id=\"grad-feliz\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\">
+                        <stop offset=\"0%\" stop-color=\"#E8FFE8\"/>
+                        <stop offset=\"100%\" stop-color=\"#C8FFC8\"/>
+                    </linearGradient>
+                    <linearGradient id=\"grad-confusa\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\">
+                        <stop offset=\"0%\" stop-color=\"#FFF0E8\"/>
+                        <stop offset=\"100%\" stop-color=\"#FFE0C8\"/>
+                    </linearGradient>
+                    <linearGradient id=\"grad-alerta\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\">
+                        <stop offset=\"0%\" stop-color=\"#FFE8E8\"/>
+                        <stop offset=\"100%\" stop-color=\"#FFB8B8\"/>
+                    </linearGradient>
+                    <linearGradient id=\"grad-dormindo\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\">
+                        <stop offset=\"0%\" stop-color=\"#E8E8FF\"/>
+                        <stop offset=\"100%\" stop-color=\"#C8C8FF\"/>
+                    </linearGradient>
+                    
+                    <!-- Filtro de brilho suave -->
+                    <filter id=\"glow\" x=\"-50%\" y=\"-50%\" width=\"200%\" height=\"200%\">
+                        <feGaussianBlur stdDeviation=\"3\" result=\"blur\"/>
+                        <feMerge>
+                            <feMergeNode in=\"blur\"/>
+                            <feMergeNode in=\"SourceGraphic\"/>
+                        </feMerge>
+                    </filter>
+                    
+                    <!-- Filtro de pulsação para estado falando -->
+                    <filter id=\"pulse\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"140%\">
+                        <feMorphology operator=\"dilate\" radius=\"0\" result=\"morphed\"/>
+                        <feMerge>
+                            <feMergeNode in=\"morphed\"/>
+                            <feMergeNode in=\"SourceGraphic\"/>
+                        </feMerge>
+                    </filter>
+                </defs>
+                
+                <!-- Grupo principal do avatar (transformado para respiração) -->
+                <g id=\"avatarGroup\" class=\"avatar-group\">
+                    <!-- Corpo base (elipse) -->
+                    <ellipse id=\"corpo\" class=\"corpo\" cx=\"200\" cy=\"380\" rx=\"140\" ry=\"100\" 
+                             fill=\"url(#grad-idle)\" stroke=\"#FFD700\" stroke-width=\"2\"/>
+                    
+                    <!-- Cabeça -->
+                    <ellipse id=\"cabeca\" class=\"cabeca\" cx=\"200\" cy=\"200\" rx=\"110\" ry=\"100\" 
+                             fill=\"url(#grad-idle)\" stroke=\"#FFD700\" stroke-width=\"2\"/>
+                    
+                    <!-- Orelhas -->
+                    <ellipse id=\"orelha-esq\" class=\"orelha\" cx=\"90\" cy=\"190\" rx=\"25\" ry=\"35\" 
+                             fill=\"url(#grad-idle)\" stroke=\"#FFD700\" stroke-width=\"1.5\"/>
+                    <ellipse id=\"orelha-dir\" class=\"orelha\" cx=\"310\" cy=\"190\" rx=\"25\" ry=\"35\" 
+                             fill=\"url(#grad-idle)\" stroke=\"#FFD700\" stroke-width=\"1.5\"/>
+                    
+                    <!-- Olhos (grupo para animação) -->
+                    <g id=\"olhos\" class=\"olhos\">
+                        <!-- Olho esquerdo -->
+                        <g id=\"olho-esq\" class=\"olho\">
+                            <ellipse class=\"olho-base\" cx=\"150\" cy=\"170\" rx=\"35\" ry=\"40\" 
+                                     fill=\"white\" stroke=\"#333\" stroke-width=\"1.5\"/>
+                            <ellipse class=\"iris\" cx=\"150\" cy=\"170\" rx=\"18\" ry=\"22\" 
+                                     fill=\"#4A90D9\"/>
+                            <ellipse class=\"pupila\" cx=\"150\" cy=\"170\" rx=\"8\" ry=\"10\" 
+                                     fill=\"#1A3A5C\"/>
+                            <ellipse class=\"brilho\" cx=\"142\" cy=\"162\" rx=\"5\" ry=\"5\" 
+                                     fill=\"white\" opacity=\"0.9\"/>
+                            <ellipse class=\"brilho\" cx=\"155\" cy=\"178\" rx=\"3\" ry=\"3\" 
+                                     fill=\"white\" opacity=\"0.5\"/>
+                        </g>
+                        
+                        <!-- Olho direito -->
+                        <g id=\"olho-dir\" class=\"olho\">
+                            <ellipse class=\"olho-base\" cx=\"250\" cy=\"170\" rx=\"35\" ry=\"40\" 
+                                     fill=\"white\" stroke=\"#333\" stroke-width=\"1.5\"/>
+                            <ellipse class=\"iris\" cx=\"250\" cy=\"170\" rx=\"18\" ry=\"22\" 
+                                     fill=\"#4A90D9\"/>
+                            <ellipse class=\"pupila\" cx=\"250\" cy=\"170\" rx=\"8\" ry=\"10\" 
+                                     fill=\"#1A3A5C\"/>
+                            <ellipse class=\"brilho\" cx=\"242\" cy=\"162\" rx=\"5\" ry=\"5\" 
+                                     fill=\"white\" opacity=\"0.9\"/>
+                            <ellipse class=\"brilho\" cx=\"255\" cy=\"178\" rx=\"3\" ry=\"3\" 
+                                     fill=\"white\" opacity=\"0.5\"/>
+                        </g>
+                    </g>
+                    
+                    <!-- Sobrancelhas -->
+                    <g id=\"sobrancelhas\" class=\"sobrancelhas\">
+                        <path id=\"sobrancelha-esq\" class=\"sobrancelha\" d=\"M120,130 Q150,115 180,130\" 
+                              stroke=\"#333\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>
+                        <path id=\"sobrancelha-dir\" class=\"sobrancelha\" d=\"M220,130 Q250,115 280,130\" 
+                              stroke=\"#333\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>
+                    </g>
+                    
+                    <!-- Boca (para lip sync e expressões) -->
+                    <g id=\"boca\" class=\"boca\">
+                        <path id=\"boca-path\" class=\"boca-path\" d=\"M150,280 Q200,310 250,280\" 
+                              stroke=\"#333\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>
+                        <!-- Dentes (opcional para falando) -->
+                        <g id=\"dentes\" class=\"dentes\" opacity=\"0\">
+                            <rect x=\"165\" y=\"278\" width=\"8\" height=\"12\" rx=\"1\" fill=\"white\" stroke=\"#DDD\" stroke-width=\"0.5\"/>
+                            <rect x=\"175\" y=\"278\" width=\"8\" height=\"12\" rx=\"1\" fill=\"white\" stroke=\"#DDD\" stroke-width=\"0.5\"/>
+                            <rect x=\"185\" y=\"278\" width=\"8\" height=\"12\" rx=\"1\" fill=\"white\" stroke=\"#DDD\" stroke-width=\"0.5\"/>
+                            <rect x=\"195\" y=\"278\" width=\"8\" height=\"12\" rx=\"1\" fill=\"white\" stroke=\"#DDD\" stroke-width=\"0.5\"/>
+                            <rect x=\"205\" y=\"278\" width=\"8\" height=\"12\" rx=\"1\" fill=\"white\" stroke=\"#DDD\" stroke-width=\"0.5\"/>
+                            <rect x=\"215\" y=\"278\" width=\"8\" height=\"12\" rx=\"1\" fill=\"white\" stroke=\"#DDD\" stroke-width=\"0.5\"/>
+                        </g>
+                    </g>
+                    
+                    <!-- Bochechas (para estado feliz) -->
+                    <g id=\"bochechas\" class=\"bochechas\" opacity=\"0\">
+                        <ellipse cx=\"130\" cy=\"210\" rx=\"25\" ry=\"15\" fill=\"#FFB6C1\" opacity=\"0.6\"/>
+                        <ellipse cx=\"270\" cy=\"210\" rx=\"25\" ry=\"15\" fill=\"#FFB6C1\" opacity=\"0.6\"/>
+                    </g>
+                    
+                    <!-- Acessórios por estado -->
+                    <!-- Pensando: bolha de pensamento -->
+                    <g id=\"bolha-pensamento\" class=\"bolha-pensamento\" opacity=\"0\">
+                        <ellipse cx=\"320\" cy=\"80\" rx=\"40\" ry=\"30\" fill=\"white\" stroke=\"#FFD700\" stroke-width=\"2\"/>
+                        <ellipse cx=\"350\" cy=\"100\" rx=\"12\" ry=\"12\" fill=\"white\" stroke=\"#FFD700\" stroke-width=\"1.5\"/>
+                        <ellipse cx=\"365\" cy=\"115\" rx=\"8\" ry=\"8\" fill=\"white\" stroke=\"#FFD700\" stroke-width=\"1\"/>
+                        <ellipse cx=\"375\" cy=\"125\" rx=\"5\" ry=\"5\" fill=\"white\" stroke=\"#FFD700\" stroke-width=\"0.5\"/>
+                        <text x=\"320\" y=\"85\" text-anchor=\"middle\" font-family=\"Arial\" font-size=\"14\" fill=\"#333\">?</text>
+                    </g>
+                    
+                    <!-- Ouvindo: ondas sonoras -->
+                    <g id=\"ondas-ouvindo\" class=\"ondas-ouvindo\" opacity=\"0\">
+                        <path d=\"M330,180 Q350,160 370,180 Q350,200 330,180\" fill=\"none\" stroke=\"#4A90D9\" stroke-width=\"2\" opacity=\"0.6\">
+                            <animate attributeName=\"opacity\" values=\"0.6;0.2;0.6\" dur=\"1.5s\" repeatCount=\"indefinite\"/>
+                        </path>
+                        <path d=\"M340,180 Q365,150 390,180 Q365,210 340,180\" fill=\"none\" stroke=\"#4A90D9\" stroke-width=\"2\" opacity=\"0.4\">
+                            <animate attributeName=\"opacity\" values=\"0.4;0.1;0.4\" dur=\"1.5s\" repeatCount=\"indefinite\" begin=\"0.3s\"/>
+                        </path>
+                        <path d=\"M350,180 Q380,140 410,180 Q380,220 350,180\" fill=\"none\" stroke=\"#4A90D9\" stroke-width=\"2\" opacity=\"0.2\">
+                            <animate attributeName=\"opacity\" values=\"0.2;0.05;0.2\" dur=\"1.5s\" repeatCount=\"indefinite\" begin=\"0.6s\"/>
+                        </path>
+                    </g>
+                    
+                    <!-- Falando: indicador de voz -->
+                    <g id=\"indicador-falando\" class=\"indicador-falando\" opacity=\"0\">
+                        <rect x=\"330\" y=\"140\" width=\"6\" height=\"40\" fill=\"#FF6B6B\" rx=\"3\">
+                            <animate attributeName=\"height\" values=\"40;10;40;25;40\" dur=\"0.5s\" repeatCount=\"indefinite\"/>
+                            <animate attributeName=\"y\" values=\"140;170;140;155;140\" dur=\"0.5s\" repeatCount=\"indefinite\"/>
+                        </rect>
+                        <rect x=\"340\" y=\"140\" width=\"6\" height=\"30\" fill=\"#FF6B6B\" rx=\"3\">
+                            <animate attributeName=\"height\" values=\"30;15;30;20;30\" dur=\"0.5s\" repeatCount=\"indefinite\" begin=\"0.1s\"/>
+                            <animate attributeName=\"y\" values=\"140;165;140;160;140\" dur=\"0.5s\" repeatCount=\"indefinite\" begin=\"0.1s\"/>
+                        </rect>
+                        <rect x=\"350\" y=\"140\" width=\"6\" height=\"35\" fill=\"#FF6B6B\" rx=\"3\">
+                            <animate attributeName=\"height\" values=\"35;12;35;22;35\" dur=\"0.5s\" repeatCount=\"indefinite\" begin=\"0.2s\"/>
+                            <animate attributeName=\"y\" values=\"140;168;140;158;140\" dur=\"0.5s\" repeatCount=\"indefinite\" begin=\"0.2s\"/>
+                        </rect>
+                    </g>
+                    
+                    <!-- Alerta: exclamação -->
+                    <g id=\"alerta-icone\" class=\"alerta-icone\" opacity=\"0\">
+                        <rect x=\"195\" y=\"60\" width=\"10\" height=\"40\" rx=\"5\" fill=\"#FF4444\"/>
+                        <ellipse cx=\"200\" cy=\"110\" rx=\"5\" ry=\"5\" fill=\"#FF4444\"/>
+                        <animate attributeName=\"opacity\" values=\"1;0.3;1\" dur=\"0.5s\" repeatCount=\"indefinite\"/>
+                    </g>
+                    
+                    <!-- Dormindo: Zzz -->
+                    <g id=\"zzz\" class=\"zzz\" opacity=\"0\">
+                        <text x=\"320\" y=\"100\" font-family=\"Arial\" font-size=\"20\" fill=\"#666\" font-weight=\"bold\">Z</text>
+                        <text x=\"335\" y=\"80\" font-family=\"Arial\" font-size=\"16\" fill=\"#666\" font-weight=\"bold\">z</text>
+                        <text x=\"348\" y=\"65\" font-family=\"Arial\" font-size=\"12\" fill=\"#666\" font-weight=\"bold\">z</text>
+                        <animate attributeName=\"opacity\" values=\"0.3;1;0.3\" dur=\"2s\" repeatCount=\"indefinite\"/>
+                        <animate attributeName=\"transform\" values=\"translate(0,0); translate(0,-5); translate(0,0)\" dur=\"2s\" repeatCount=\"indefinite\"/>
+                    </g>
+                    
+                    <!-- Confusa: interrogação -->
+                    <g id=\"confusa-icone\" class=\"confusa-icone\" opacity=\"0\">
+                        <text x=\"200\" y=\"80\" font-family=\"Arial\" font-size=\"40\" fill=\"#FF8C00\" font-weight=\"bold\" text-anchor=\"middle\">?</text>
+                        <animate attributeName=\"opacity\" values=\"0.5;1;0.5\" dur=\"1s\" repeatCount=\"indefinite\"/>
+                        <animate attributeName=\"transform\" values=\"rotate(0,200,80); rotate(5,200,80); rotate(-5,200,80); rotate(0,200,80)\" dur=\"1s\" repeatCount=\"indefinite\"/>
+                    </g>
+                </g>
+            </svg>
+        </div>
+        
+        <!-- Controles flutuantes -->
+        <div class=\"controles\" id=\"controles\">
+            <button class=\"btn-controle\" id=\"btnMudo\" title=\"Silenciar\" aria-label=\"Silenciar\">
+                <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\">
+                    <path d=\"M11 5L6 9H2v6h4l5 4V5z\"/>
+                    <line x1=\"23\" y1=\"9\" x2=\"17\" y2=\"15\"/>
+                    <line x1=\"17\" y1=\"9\" x2=\"23\" y2=\"15\"/>
+                </svg>
+            </button>
+            <button class=\"btn-controle\" id=\"btnPausar\" title=\"Pausar\" aria-label=\"Pausar\">
+                <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\">
+                    <rect x=\"6\" y=\"4\" width=\"4\" height=\"16\"/>
+                    <rect x=\"14\" y=\"4\" width=\"4\" height=\"16\"/>
+                </svg>
+            </button>
+            <button class=\"btn-controle\" id=\"btnFechar\" title=\"Fechar\" aria-label=\"Fechar\">
+                <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\">
+                    <line x1=\"18\" y1=\"6\" x2=\"6\" y2=\"18\"/>
+                    <line x1=\"6\" y1=\"6\" x2=\"18\" y2=\"18\"/>
+                </svg>
+            </button>
+        </div>
+        
+        <!-- Indicador de estado (tooltip) -->
+        <div class=\"estado-indicador\" id=\"estadoIndicador\">idle</div>
+    </div>
+    
+    <script type=\"module\" src=\"components/avatar.js\"></script>
+</body>
+</html>

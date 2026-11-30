@@ -1,0 +1,47 @@
+﻿<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 500\" width=\"400\" height=\"500\">
+  <title>Mel — falando — comunicando</title>
+  <defs>
+    <linearGradient id=\"grad-falando\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\">
+      <stop offset=\"0%\" stop-color=\"#FFE8E8\"/>
+      <stop offset=\"100%\" stop-color=\"#FFC8C8\"/>
+    </linearGradient>
+    <filter id=\"glow\"><feGaussianBlur stdDeviation=\"3\" result=\"blur\"/><feMerge><feMergeNode in=\"blur\"/><feMergeNode in=\"SourceGraphic\"/></feMerge></filter>
+  </defs>
+  <g filter=\"url(#glow)\">
+    <ellipse cx=\"200\" cy=\"380\" rx=\"140\" ry=\"100\" fill=\"url(#grad-falando)\" stroke=\"#E74C3C\" stroke-width=\"2\"/>
+    <ellipse cx=\"200\" cy=\"200\" rx=\"110\" ry=\"100\" fill=\"url(#grad-falando)\" stroke=\"#E74C3C\" stroke-width=\"2\"/>
+    <ellipse cx=\"90\" cy=\"190\" rx=\"25\" ry=\"35\" fill=\"url(#grad-falando)\" stroke=\"#E74C3C\" stroke-width=\"1.5\"/>
+    <ellipse cx=\"310\" cy=\"190\" rx=\"25\" ry=\"35\" fill=\"url(#grad-falando)\" stroke=\"#E74C3C\" stroke-width=\"1.5\"/>
+    <g>
+      <ellipse cx=\"150\" cy=\"170\" rx=\"35\" ry=\"40\" fill=\"white\" stroke=\"#333\" stroke-width=\"1.5\"/>
+      <ellipse cx=\"150\" cy=\"170\" rx=\"18\" ry=\"22\" fill=\"#E74C3C\"/>
+      <ellipse cx=\"150\" cy=\"170\" rx=\"8\" ry=\"10\" fill=\"#7B241C\"/>
+      <ellipse cx=\"142\" cy=\"162\" rx=\"5\" ry=\"5\" fill=\"white\" opacity=\"0.9\"/>
+    </g>
+    <g>
+      <ellipse cx=\"250\" cy=\"170\" rx=\"35\" ry=\"40\" fill=\"white\" stroke=\"#333\" stroke-width=\"1.5\"/>
+      <ellipse cx=\"250\" cy=\"170\" rx=\"18\" ry=\"22\" fill=\"#E74C3C\"/>
+      <ellipse cx=\"250\" cy=\"170\" rx=\"8\" ry=\"10\" fill=\"#7B241C\"/>
+      <ellipse cx=\"242\" cy=\"162\" rx=\"5\" ry=\"5\" fill=\"white\" opacity=\"0.9\"/>
+    </g>
+    <path d=\"M120,130 Q150,120 180,130\" stroke=\"#333\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>
+    <path d=\"M220,130 Q250,120 280,130\" stroke=\"#333\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>
+    <!-- Boca aberta falando -->
+    <path d=\"M150,280 Q200,320 250,280\" stroke=\"#333\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/>
+    <!-- Dentes visíveis -->
+    <g opacity=\"1\">
+      <rect x=\"165\" y=\"278\" width=\"8\" height=\"12\" rx=\"1\" fill=\"white\" stroke=\"#DDD\" stroke-width=\"0.5\"/>
+      <rect x=\"175\" y=\"278\" width=\"8\" height=\"12\" rx=\"1\" fill=\"white\" stroke=\"#DDD\" stroke-width=\"0.5\"/>
+      <rect x=\"185\" y=\"278\" width=\"8\" height=\"12\" rx=\"1\" fill=\"white\" stroke=\"#DDD\" stroke-width=\"0.5\"/>
+      <rect x=\"195\" y=\"278\" width=\"8\" height=\"12\" rx=\"1\" fill=\"white\" stroke=\"#DDD\" stroke-width=\"0.5\"/>
+      <rect x=\"205\" y=\"278\" width=\"8\" height=\"12\" rx=\"1\" fill=\"white\" stroke=\"#DDD\" stroke-width=\"0.5\"/>
+      <rect x=\"215\" y=\"278\" width=\"8\" height=\"12\" rx=\"1\" fill=\"white\" stroke=\"#DDD\" stroke-width=\"0.5\"/>
+    </g>
+    <!-- Indicador de voz animado -->
+    <g opacity=\"1\">
+      <rect x=\"330\" y=\"140\" width=\"6\" height=\"40\" fill=\"#FF6B6B\" rx=\"3\"><animate attributeName=\"height\" values=\"40;10;40;25;40\" dur=\"0.5s\" repeatCount=\"indefinite\"/><animate attributeName=\"y\" values=\"140;170;140;155;140\" dur=\"0.5s\" repeatCount=\"indefinite\"/></rect>
+      <rect x=\"340\" y=\"140\" width=\"6\" height=\"30\" fill=\"#FF6B6B\" rx=\"3\"><animate attributeName=\"height\" values=\"30;15;30;20;30\" dur=\"0.5s\" repeatCount=\"indefinite\" begin=\"0.1s\"/><animate attributeName=\"y\" values=\"140;165;140;160;140\" dur=\"0.5s\" repeatCount=\"indefinite\" begin=\"0.1s\"/></rect>
+      <rect x=\"350\" y=\"140\" width=\"6\" height=\"35\" fill=\"#FF6B6B\" rx=\"3\"><animate attributeName=\"height\" values=\"35;12;35;22;35\" dur=\"0.5s\" repeatCount=\"indefinite\" begin=\"0.2s\"/><animate attributeName=\"y\" values=\"140;168;140;158;140\" dur=\"0.5s\" repeatCount=\"indefinite\" begin=\"0.2s\"/></rect>
+    </g>
+  </g>
+</svg>

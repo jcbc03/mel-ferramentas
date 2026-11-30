@@ -1,0 +1,36 @@
+﻿<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 500\" width=\"400\" height=\"500\">
+  <title>Mel — ouvindo — atenta ao usuário</title>
+  <defs>
+    <linearGradient id=\"grad-ouvindo\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\">
+      <stop offset=\"0%\" stop-color=\"#E8F5FF\"/>
+      <stop offset=\"100%\" stop-color=\"#B8E0FF\"/>
+    </linearGradient>
+    <filter id=\"glow\"><feGaussianBlur stdDeviation=\"3\" result=\"blur\"/><feMerge><feMergeNode in=\"blur\"/><feMergeNode in=\"SourceGraphic\"/></feMerge></filter>
+  </defs>
+  <g filter=\"url(#glow)\">
+    <ellipse cx=\"200\" cy=\"380\" rx=\"140\" ry=\"100\" fill=\"url(#grad-ouvindo)\" stroke=\"#4A90D9\" stroke-width=\"2\"/>
+    <ellipse cx=\"200\" cy=\"200\" rx=\"110\" ry=\"100\" fill=\"url(#grad-ouvindo)\" stroke=\"#4A90D9\" stroke-width=\"2\"/>
+    <ellipse cx=\"90\" cy=\"190\" rx=\"25\" ry=\"35\" fill=\"url(#grad-ouvindo)\" stroke=\"#4A90D9\" stroke-width=\"1.5\"/>
+    <ellipse cx=\"310\" cy=\"190\" rx=\"25\" ry=\"35\" fill=\"url(#grad-ouvindo)\" stroke=\"#4A90D9\" stroke-width=\"1.5\"/>
+    <g>
+      <ellipse cx=\"150\" cy=\"170\" rx=\"35\" ry=\"40\" fill=\"white\" stroke=\"#333\" stroke-width=\"1.5\"/>
+      <ellipse cx=\"150\" cy=\"170\" rx=\"18\" ry=\"22\" fill=\"#4A90D9\"/>
+      <ellipse cx=\"150\" cy=\"170\" rx=\"8\" ry=\"10\" fill=\"#1A3A5C\"/>
+      <ellipse cx=\"142\" cy=\"162\" rx=\"5\" ry=\"5\" fill=\"white\" opacity=\"0.9\"/>
+    </g>
+    <g>
+      <ellipse cx=\"250\" cy=\"170\" rx=\"35\" ry=\"40\" fill=\"white\" stroke=\"#333\" stroke-width=\"1.5\"/>
+      <ellipse cx=\"250\" cy=\"170\" rx=\"18\" ry=\"22\" fill=\"#4A90D9\"/>
+      <ellipse cx=\"250\" cy=\"170\" rx=\"8\" ry=\"10\" fill=\"#1A3A5C\"/>
+      <ellipse cx=\"242\" cy=\"162\" rx=\"5\" ry=\"5\" fill=\"white\" opacity=\"0.9\"/>
+    </g>
+    <path d=\"M120,130 Q150,120 180,130\" stroke=\"#333\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>
+    <path d=\"M220,130 Q250,120 280,130\" stroke=\"#333\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>
+    <path d=\"M150,280 Q200,300 250,280\" stroke=\"#333\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>
+    <!-- Ondas sonoras animadas -->
+    <g opacity=\"0.6\">
+      <path d=\"M330,180 Q350,160 370,180 Q350,200 330,180\" fill=\"none\" stroke=\"#4A90D9\" stroke-width=\"2\"><animate attributeName=\"opacity\" values=\"0.6;0.2;0.6\" dur=\"1.5s\" repeatCount=\"indefinite\"/></path>
+      <path d=\"M340,180 Q365,150 390,180 Q365,210 340,180\" fill=\"none\" stroke=\"#4A90D9\" stroke-width=\"2\" opacity=\"0.4\"><animate attributeName=\"opacity\" values=\"0.4;0.1;0.4\" dur=\"1.5s\" repeatCount=\"indefinite\" begin=\"0.3s\"/></path>
+    </g>
+  </g>
+</svg>
