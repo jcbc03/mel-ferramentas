@@ -9,6 +9,9 @@ Delega execução de ferramentas para src/ferramentas/interface.py.
 import os
 import json
 import time
+import tempfile
+import uuid
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 from dataclasses import dataclass
 
@@ -22,6 +25,11 @@ from .barramento import (
     EventoAcao,
     obter_barramento,
 )
+
+try:
+    from src.avatar.processo import iniciar_janela
+except ImportError:
+    from avatar.processo import iniciar_janela
 
 # Tenta importar a interface de ferramentas (registra ações via acoes)
 try:
@@ -74,6 +82,7 @@ class LoopConversacional:
         modelo: str = "claude-3-5-sonnet-20241022",
         max_tokens: int = 4096,
         temperatura: float = 0.7,
+        avatar_automatico: bool = True,
     ):
         self.barramento = barramento or obter_barramento()
         self.modelo = modelo
@@ -82,6 +91,9 @@ class LoopConversacional:
         self.historico: List[Mensagem] = []
         self._client = None
         self._inicializado = False
+        self._tts_disponivel: Optional[bool] = None
+        if avatar_automatico:
+            iniciar_janela()
     
     def _obter_client(self):
         """Inicializa o cliente Anthropic lazy-loading."""
@@ -328,9 +340,18 @@ class LoopConversacional:
                     self.historico.append(Mensagem(role="user", content=[tr]))
                     mensagens_api.append({"role": "user", "content": [tr]})
             
-            # 5. Emite 'falando' com a resposta final
+            # Sintetiza a resposta para que o avatar acompanhe o áudio real.
+            audio_path = ""
+            if resposta_final.strip():
+                try:
+                    audio_path = self._sintetizar_resposta(resposta_final)
+                except Exception:
+                    # Falha opcional de voz não deve descartar a resposta textual.
+                    pass
+
+            # 5. Emite 'falando' com texto e WAV para os consumidores do barramento.
             self.barramento.emitir_estado(EstadoAvatar.FALANDO)
-            self.barramento.emitir_fala(resposta_final)
+            self.barramento.emitir_fala(resposta_final, audio_path=audio_path)
             
             # 6. Emite 'feliz' em sucesso
             self.barramento.emitir_estado(EstadoAvatar.FELIZ)
@@ -343,6 +364,22 @@ class LoopConversacional:
             erro_msg = f"Desculpe, ocorreu um erro: {str(e)}"
             self.barramento.emitir_fala(erro_msg)
             return erro_msg
+
+    def _sintetizar_resposta(self, texto: str) -> str:
+        """Gera o WAV da resposta; o TTS publica seu envelope RMS para o avatar."""
+        try:
+            from src.voz.tts import TTSBackend, inicializar_pyttsx3, sintetizar_fala
+        except ImportError:
+            from voz.tts import TTSBackend, inicializar_pyttsx3, sintetizar_fala
+
+        if self._tts_disponivel is None:
+            self._tts_disponivel = inicializar_pyttsx3()
+        if not self._tts_disponivel:
+            return ""
+
+        arquivo = Path(tempfile.gettempdir()) / f"mel-fala-{uuid.uuid4().hex}.wav"
+        resultado = sintetizar_fala(texto, str(arquivo), backend=TTSBackend.PYTTSX3)
+        return resultado.audio_path
     
     def resetar_conversa(self) -> None:
         """Limpa o histórico de conversa."""
