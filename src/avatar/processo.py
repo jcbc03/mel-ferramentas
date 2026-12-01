@@ -1,0 +1,61 @@
+"""Ciclo de vida da janela do avatar quando usada pelo agente."""
+from __future__ import annotations
+
+import atexit
+import logging
+import subprocess
+import sys
+import threading
+from pathlib import Path
+
+_RAIZ = Path(__file__).resolve().parents[2]
+_trava = threading.Lock()
+_processo: subprocess.Popen | None = None
+_limpeza_registrada = False
+
+
+def iniciar_janela() -> subprocess.Popen | None:
+    """Abre uma única janela para o processo do agente no Windows."""
+    global _processo, _limpeza_registrada
+    if sys.platform != "win32":
+        return None
+
+    with _trava:
+        if _processo is not None and _processo.poll() is None:
+            return _processo
+
+        try:
+            _processo = subprocess.Popen(
+                [sys.executable, "-m", "src.avatar.janela"],
+                cwd=_RAIZ,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+        except OSError:
+            logging.getLogger(__name__).exception("Não foi possível iniciar a janela da Mel")
+            _processo = None
+            return None
+
+        if not _limpeza_registrada:
+            atexit.register(fechar_janela)
+            _limpeza_registrada = True
+        return _processo
+
+
+def fechar_janela() -> None:
+    """Fecha apenas a janela iniciada por este processo do agente."""
+    global _processo
+    with _trava:
+        processo = _processo
+        _processo = None
+
+    if processo is None or processo.poll() is not None:
+        return
+    processo.terminate()
+    try:
+        processo.wait(timeout=2)
+    except subprocess.TimeoutExpired:
+        processo.kill()
+        processo.wait(timeout=2)

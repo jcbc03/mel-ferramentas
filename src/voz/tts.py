@@ -415,7 +415,10 @@ class TTSManager:
     def sintetizar(self, texto: str, arquivo_saida: Optional[str] = None, backend: Optional[TTSBackend] = None) -> ResultadoTTS:
         """Sintetiza usando o adapter ativo."""
         adapter = self.obter_adapter(backend)
-        return adapter.sintetizar(texto, arquivo_saida)
+        resultado = adapter.sintetizar(texto, arquivo_saida)
+        # Liga a boca da janela ao WAV. Falha aqui não pode quebrar a síntese.
+        _avisar_boca(getattr(resultado, "audio_path", "") or "")
+        return resultado
     
     @property
     def backend_atual(self) -> Optional[TTSBackend]:
@@ -448,6 +451,26 @@ def obter_tts_manager() -> TTSManager:
 def sintetizar_fala(texto: str, arquivo_saida: Optional[str] = None, backend: Optional[TTSBackend] = None) -> ResultadoTTS:
     """Função de conveniência para síntese rápida."""
     return obter_tts_manager().sintetizar(texto, arquivo_saida, backend)
+
+
+def _avisar_boca(audio_path: str) -> None:
+    """Ponto de ligação: a janela lê o envelope RMS deste WAV."""
+    if not audio_path:
+        return
+    notificar = None
+    for nome in ("avatar.boca", "src.avatar.boca"):
+        try:
+            modulo = __import__(nome, fromlist=["notificar_audio"])
+            notificar = modulo.notificar_audio
+            break
+        except Exception:
+            continue
+    if notificar is None:
+        return
+    try:
+        notificar(audio_path)
+    except Exception:
+        return
 
 
 def inicializar_pyttsx3(voz_preferida: Optional[str] = None) -> bool:

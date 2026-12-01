@@ -6,6 +6,7 @@ Uso:
   python -m src.main
   python -m src.main --demo calculadora
   python -m src.main --demo apagar
+  python -m src.main --chat
 """
 from __future__ import annotations
 
@@ -185,8 +186,46 @@ def demo_apagar_com_confirmacao() -> Dict[str, Any]:
     }
 
 
+def executar_chat() -> int:
+    """Executa o loop real no terminal, com avatar e voz local quando disponíveis."""
+    from src.nucleo.loop import criar_loop
+
+    resetar_barramento()
+    bus = obter_barramento()
+
+    def reproduzir_fala(evento: Any) -> None:
+        if not evento.audio_path:
+            return
+        try:
+            import winsound
+            winsound.PlaySound(evento.audio_path, winsound.SND_FILENAME)
+        except (ImportError, OSError, RuntimeError):
+            pass
+
+    bus.registrar_callback(TipoEvento.FALA, reproduzir_fala)
+    loop = criar_loop(barramento=bus)
+    print("Mel pronta. Digite 'sair' para encerrar.")
+    try:
+        while True:
+            mensagem = input("Você: ").strip()
+            if mensagem.lower() in {"sair", "/sair"}:
+                break
+            if mensagem:
+                print(f"Mel: {loop.processar_mensagem(mensagem)}")
+    except (EOFError, KeyboardInterrupt):
+        print()
+    finally:
+        bus.remover_callback(TipoEvento.FALA, reproduzir_fala)
+    return 0
+
+
 def main(argv: Optional[List[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Integrador Mel (modo mock)")
+    parser = argparse.ArgumentParser(description="Agente conversacional da Mel")
+    parser.add_argument(
+        "--chat",
+        action="store_true",
+        help="Inicia o agente conversacional com janela do avatar",
+    )
     parser.add_argument(
         "--demo",
         choices=["calculadora", "apagar", "todos"],
@@ -194,6 +233,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         help="Fluxo de demonstração mockado",
     )
     args = parser.parse_args(argv)
+
+    if args.chat:
+        return executar_chat()
 
     print("Mel — integrador (modo mock, sem API real)")
     print("-" * 50)

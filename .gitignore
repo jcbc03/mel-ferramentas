@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.venv/
+venv/
+env/
+ENV/
+
+# Build
+dist/
+build/
+*.egg-info/
+
+# Tauri
+src/ui/src-tauri/target/
+
+# Mock files
+mock_tts_*.wav
+
+# Screenshots
+screenshot_*.png
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+logs/*.jsonl
+*.log
+
+# Temp
+*.tmp
