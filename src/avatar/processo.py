@@ -8,7 +8,13 @@ import sys
 import threading
 from pathlib import Path
 
-_RAIZ = Path(__file__).resolve().parents[2]
+def _obter_raiz() -> Path:
+    """Obtém raiz do projeto compatível com PyInstaller e desenvolvimento."""
+    if getattr(sys, 'frozen', False):
+        return Path(sys._MEIPASS)
+    return Path(__file__).resolve().parents[2]
+
+_RAIZ = _obter_raiz()
 _trava = threading.Lock()
 _processo: subprocess.Popen | None = None
 _limpeza_registrada = False

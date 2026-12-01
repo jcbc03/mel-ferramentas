@@ -30,16 +30,14 @@ from .barramento import (
 try:
     from src.avatar.boca import definir_estado_avatar
 except ImportError:
-    try:
-        from avatar.boca import definir_estado_avatar
-    except ImportError:
-        def definir_estado_avatar(estado: str) -> bool:
-            return False
+    def definir_estado_avatar(estado: str) -> bool:
+        return False
 
 try:
     from src.avatar.processo import iniciar_janela
 except ImportError:
-    from avatar.processo import iniciar_janela
+    def iniciar_janela() -> None:
+        return None
 
 # Tenta importar a interface de ferramentas (registra ações via acoes)
 try:
@@ -47,16 +45,11 @@ try:
     from src.ferramentas.interface import executar_ferramenta, listar_ferramentas
     FERRAMENTAS_DISPONIVEIS = True
 except ImportError:
-    try:
-        import ferramentas.acoes  # noqa: F401
-        from ferramentas.interface import executar_ferramenta, listar_ferramentas
-        FERRAMENTAS_DISPONIVEIS = True
-    except ImportError:
-        FERRAMENTAS_DISPONIVEIS = False
-        def executar_ferramenta(nome: str, **kwargs) -> Dict[str, Any]:
-            return {"erro": "Interface de ferramentas não disponível"}
-        def listar_ferramentas() -> List[str]:
-            return []
+    FERRAMENTAS_DISPONIVEIS = False
+    def executar_ferramenta(nome: str, **kwargs) -> Dict[str, Any]:
+        return {"erro": "Interface de ferramentas não disponível"}
+    def listar_ferramentas() -> List[str]:
+        return []
 
 
 @dataclass

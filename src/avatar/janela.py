@@ -26,8 +26,17 @@ from PIL import Image, ImageTk, ImageDraw, ImageFont
 
 from .boca import obter_nivel_boca, obter_estado_avatar, _CORES_ESTADO
 
-RAIZ = Path(__file__).resolve().parents[2]
-PASTA_ASSETS = RAIZ / "assets" / "avatar"
+def _obter_pasta_assets() -> Path:
+    """Obtém pasta de assets compatível com PyInstaller e desenvolvimento."""
+    if getattr(sys, 'frozen', False):
+        # PyInstaller: sys._MEIPASS aponta para pasta temporária de extração
+        base = Path(sys._MEIPASS)
+    else:
+        # Desenvolvimento: parents[2] = raiz do projeto
+        base = Path(__file__).resolve().parents[2]
+    return base / "assets" / "avatar"
+
+PASTA_ASSETS = _obter_pasta_assets()
 FOTO = PASTA_ASSETS / "boca-fechada.jpg"
 
 W_RESP = 1.15
