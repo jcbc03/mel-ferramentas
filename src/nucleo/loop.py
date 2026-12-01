@@ -6,6 +6,31 @@ Usa NVIDIA_API_KEY via variável de ambiente.
 Modelos configurados em src/nucleo/modelos_nvidia.py por tarefa.
 Emite eventos no barramento: pensando, falando, feliz, confusa.
 Delega execução de ferramentas para src/ferramentas/interface.py.
+
+Conexões explícitas no grafo de conhecimento (todas EXTRACTED via imports/chamadas diretas):
+- BarramentoEventos --emitir_estado/emitir_fala/emitir_acao--> (linhas 20-28, 113, 436, 481, 530, 531, 534)
+- EstadoAvatar --estado do avatar--> (linha 22, 547-549)
+- EventoEstado/EventoFala/EventoAcao --eventos emitidos--> (linhas 24-26, 436, 530, 531)
+- definir_estado_avatar (avatar.boca) --sincroniza avatar visual--> (linhas 41-44, 113, 545-549)
+- iniciar_janela (avatar.processo) --abre janela Tkinter--> (linhas 47-50, 110)
+- executar_ferramenta / listar_ferramentas (ferramentas.interface) --tool use loop--> (linhas 53-62, 186-191, 440)
+- TTSBackend / sintetizar_fala (voz.tts) --síntese de voz--> (linhas 31-33, 554-565)
+- sintetizar_fala --usa TTSBackend.PYTTSX3--> (linha 564)
+- inicializar_pyttsx3 --inicializa TTS--> (linhas 31, 559)
+- NVIDIA API (OpenAI client) --chat completion + tool use--> (linhas 119-138, 379-425)
+- personagem.md --system prompt--> (linhas 153-182)
+- Ferramentas registradas via @registrar_ferramenta (abrir_app, executar_comando, capturar_tela, ler_arquivo, escrever_arquivo, apagar_arquivo) (linhas 186-290)
+
+Conexões de ferramentas (registradas via @registrar_ferramenta em src/ferramentas/acoes/):
+- AbrirApp --abre aplicativo-->
+- ExecutarComando --executa comando allowlist-->
+- CapturarTela --captura screenshot-->
+- LerArquivo --lê arquivo-->
+- EscreverArquivo --escreve arquivo-->
+- ApagarArquivo --apaga arquivo-->
+
+Conexões de ferramentas (schema OpenAI para function calling - linhas 184-290):
+- AbrirApp, ExecutarComando, CapturarTela, LerArquivo, EscreverArquivo, ApagarArquivo
 """
 import os
 import json

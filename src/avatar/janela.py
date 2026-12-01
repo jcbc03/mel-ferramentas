@@ -1,17 +1,25 @@
 """
-Janela da Mel. Uma foto só: assets/avatar/boca-fechada.jpg.
+Janela da Mel. Uma foto base (boca-fechada.jpg) deformada por malha (mesh).
 
-Cada quadro deforma essa foto numa malha. O deslocamento é seno e cosseno,
-com fases diferentes e queda suave fora de cada parte do corpo. Não há troca
-de sprite nem escala do quadro inteiro.
+A boca abre na mesma foto, na proporção do nível de áudio (0-1) via **visema/lip sync**.
+As três imagens de boca (aberta/meio/fechada) servem como **referência visual para os 3 níveis de visema**:
+- boca-fechada.jpg → visema 0 (silêncio/consoantes fechadas)
+- boca-meio.jpg → visema 0.5 (vogais médias/consoantes abertas)
+- boca-aberta.jpg → visema 1 (vogais abertas: A, E, O)
 
-A boca abre na mesma foto, na proporção do nível de áudio de 0 a 1.
 O estado emocional (8 estados) muda cor de tint e ícone via overlay.
+O LipSyncGenerator (src/voz/lipsync.py) usa essas imagens como referência visual
+para gerar frames de lip sync sincronizados com o áudio TTS.
 
     python -m src.avatar.janela --demo
 
 Sem --demo a boca segue definir_nivel_boca / notificar_audio da voz
 (TTSManager.sintetizar) e o estado segue o barramento via arquivo temp.
+
+Conexões explícitas no grafo de conhecimento:
+- assets/avatar/boca-*.jpg --references--> LipSyncGenerator (viseme reference)
+- assets/avatar/boca-*.jpg --used_by--> JanelaMel (base photo for mesh deformation)
+- LipSyncGenerator --generates--> viseme frames for UI sync
 """
 from __future__ import annotations
 

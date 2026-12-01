@@ -30,6 +30,10 @@ def iniciar_janela() -> subprocess.Popen | None:
         if _processo is not None and _processo.poll() is None:
             return _processo
 
+        # Inicia a janela Tkinter SEM CREATE_NO_WINDOW para permitir que a GUI apareça
+        # Use DETACHED_PROCESS para desanexar do console pai, mas permitir GUI
+        creation_flags = getattr(subprocess, "DETACHED_PROCESS", 0)
+
         try:
             _processo = subprocess.Popen(
                 [sys.executable, "-m", "src.avatar.janela"],
@@ -37,7 +41,7 @@ def iniciar_janela() -> subprocess.Popen | None:
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                creationflags=creation_flags,
             )
         except OSError:
             logging.getLogger(__name__).exception("Não foi possível iniciar a janela da Mel")
