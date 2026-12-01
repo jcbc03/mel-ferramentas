@@ -1,8 +1,9 @@
 """
-Loop principal conversacional da Mel com tool use da API Anthropic.
+Loop principal conversacional da Mel com tool use via API NVIDIA (OpenAI-compatível).
 
 Carrega a personalidade de src/nucleo/personagem.md.
-Usa ANTHROPIC_API_KEY apenas via variável de ambiente.
+Usa NVIDIA_API_KEY via variável de ambiente.
+Modelos configurados em src/nucleo/modelos_nvidia.py por tarefa.
 Emite eventos no barramento: pensando, falando, feliz, confusa.
 Delega execução de ferramentas para src/ferramentas/interface.py.
 """
@@ -24,6 +25,15 @@ from .barramento import (
     EventoFala,
     EventoAcao,
     obter_barramento,
+)
+
+# Importa configuração de modelos NVIDIA
+from .modelos_nvidia import (
+    ModeloNVIDIA,
+    ConfigModelo,
+    ConfigAPI_NVIDIA,
+    obter_config_tarefa,
+    CONFIG_POR_TAREFA,
 )
 
 # Importa controle de estado do avatar (arquivo temp compartilhado)
@@ -61,7 +71,7 @@ class Mensagem:
 
 @dataclass
 class RespostaAPI:
-    """Resposta processada da API Anthropic."""
+    """Resposta processada da API NVIDIA."""
     texto: str
     tool_calls: List[Dict[str, Any]]
     stop_reason: str
@@ -69,26 +79,27 @@ class RespostaAPI:
 
 class LoopConversacional:
     """
-    Loop principal de conversação com a API Anthropic.
-    
+    Loop principal de conversação com a API NVIDIA (OpenAI-compatível).
+
     Responsabilidades:
     - Carregar system prompt de personagem.md
     - Gerenciar histórico de conversa
-    - Chamar API com tool use
+    - Chamar API NVIDIA com function calling
+    - Usar modelos específicos por tarefa (chat, classificação, segurança, etc.)
     - Processar tool calls e delegar para Ferramentas
     - Emitir eventos no barramento
     """
-    
+
     def __init__(
         self,
         barramento: Optional[BarramentoEventos] = None,
-        modelo: str = "claude-3-5-sonnet-20241022",
+        modelo_principal: str = ModeloNVIDIA.NEMOTRON_3_ULTRA,
         max_tokens: int = 4096,
         temperatura: float = 0.7,
         avatar_automatico: bool = True,
     ):
         self.barramento = barramento or obter_barramento()
-        self.modelo = modelo
+        self.modelo_principal = modelo_principal
         self.max_tokens = max_tokens
         self.temperatura = temperatura
         self.historico: List[Mensagem] = []
@@ -100,25 +111,45 @@ class LoopConversacional:
 
         # Registra callback para sincronizar estado do avatar (janela Tkinter)
         self.barramento.registrar_callback(TipoEvento.ESTADO, self._on_estado_avatar)
-    
+
     def _obter_client(self):
-        """Inicializa o cliente Anthropic lazy-loading."""
+        """Inicializa o cliente OpenAI (compatível NVIDIA) lazy-loading."""
         if self._client is None:
             try:
-                import anthropic
-                api_key = os.environ.get("ANTHROPIC_API_KEY")
-                if not api_key:
-                    raise ValueError(
-                        "ANTHROPIC_API_KEY não encontrada nas variáveis de ambiente. "
-                        "Configure a variável antes de executar."
-                    )
-                self._client = anthropic.Anthropic(api_key=api_key)
+                from openai import OpenAI
             except ImportError:
                 raise RuntimeError(
-                    "Biblioteca 'anthropic' não instalada. Execute: pip install anthropic"
+                    "Biblioteca 'openai' não instalada. Execute: pip install openai"
                 )
+
+            if not ConfigAPI_NVIDIA.validar():
+                raise ValueError(
+                    "NVIDIA_API_KEY não configurada. "
+                    "Defina NVIDIA_API_KEY nas variáveis de ambiente. "
+                    "Opcional: NVIDIA_API_BASE para endpoint customizado (ex: NIM local)."
+                )
+
+            self._client = OpenAI(
+                api_key=ConfigAPI_NVIDIA.API_KEY,
+                base_url=ConfigAPI_NVIDIA.BASE_URL,
+                default_headers=ConfigAPI_NVIDIA.EXTRA_HEADERS,
+                timeout=ConfigAPI_NVIDIA.TIMEOUT_SEGUNDOS,
+                max_retries=ConfigAPI_NVIDIA.MAX_RETRIES,
+            )
         return self._client
-    
+
+    def _sanitizar_texto(self, texto: str) -> str:
+        """Remove emojis e caracteres não suportados pelo console Windows (cp1252)."""
+        if not texto:
+            return ""
+        # Remove emojis e caracteres fora do BMP (Basic Multilingual Plane)
+        import re
+        # Remove caracteres Unicode > U+FFFF (emojis, etc.)
+        texto = re.sub(r'[\U00010000-\U0010ffff]', '', texto)
+        # Remove caracteres de controle exceto \n, \r, \t
+        texto = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]', '', texto)
+        return texto.strip()
+
     def _carregar_system_prompt(self) -> str:
         """Carrega o system prompt do arquivo personagem.md."""
         caminho = os.path.join(
@@ -149,76 +180,250 @@ class LoopConversacional:
                 "Se não souber algo ou se a ação for arriscada, diga isso com clareza. "
                 "Nunca use ironia que magoe o usuário."
             )
-    
+
     def _obter_tools_schema(self) -> List[Dict[str, Any]]:
-        """Obtém o schema das ferramentas disponíveis para a API."""
+        """Obtém o schema das ferramentas disponíveis para a API (formato OpenAI)."""
         if FERRAMENTAS_DISPONIVEIS:
-            return listar_ferramentas()
-        # Schema padrão conforme CONTRATOS.md
+            # Importa as classes de ferramentas registradas
+            try:
+                from src.ferramentas.interface import FERRAMENTAS_DISPONIVEIS as FERRAMENTAS_REGISTRADAS
+            except ImportError:
+                from ferramentas.interface import FERRAMENTAS_DISPONIVEIS as FERRAMENTAS_REGISTRADAS
+
+            tools_openai = []
+            for nome, cls in FERRAMENTAS_REGISTRADAS.items():
+                # Gera schema JSON a partir da classe de parâmetros
+                # Tenta obter a classe de parâmetros correspondente
+                params_schema = self._extrair_schema_parametros(cls)
+
+                tools_openai.append({
+                    "type": "function",
+                    "function": {
+                        "name": cls.get_nome(),
+                        "description": cls.get_descricao(),
+                        "parameters": params_schema,
+                    }
+                })
+            return tools_openai
+
+        # Schema padrão conforme CONTRATOS.md (formato OpenAI) - fallback
         return [
             {
-                "name": "abrir_app",
-                "description": "Abre um aplicativo pelo nome",
-                "input_schema": {
-                    "type": "object",
-                    "properties": {
-                        "nome": {"type": "string", "description": "Nome do aplicativo"}
-                    },
-                    "required": ["nome"]
+                "type": "function",
+                "function": {
+                    "name": "abrir_app",
+                    "description": "Abre um aplicativo pelo nome",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "nome": {"type": "string", "description": "Nome do aplicativo"}
+                        },
+                        "required": ["nome"]
+                    }
                 }
             },
             {
-                "name": "executar_comando",
-                "description": "Executa um comando da allowlist",
-                "input_schema": {
-                    "type": "object",
-                    "properties": {
-                        "cmd": {"type": "string", "description": "Comando a executar"}
-                    },
-                    "required": ["cmd"]
+                "type": "function",
+                "function": {
+                    "name": "executar_comando",
+                    "description": "Executa um comando da allowlist",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "cmd": {"type": "string", "description": "Comando a executar"}
+                        },
+                        "required": ["cmd"]
+                    }
                 }
             },
             {
-                "name": "capturar_tela",
-                "description": "Captura a tela e retorna o caminho da imagem",
-                "input_schema": {"type": "object", "properties": {}}
-            },
-            {
-                "name": "ler_arquivo",
-                "description": "Lê o conteúdo de um arquivo",
-                "input_schema": {
-                    "type": "object",
-                    "properties": {
-                        "caminho": {"type": "string", "description": "Caminho do arquivo"}
-                    },
-                    "required": ["caminho"]
+                "type": "function",
+                "function": {
+                    "name": "capturar_tela",
+                    "description": "Captura a tela e retorna o caminho da imagem",
+                    "parameters": {"type": "object", "properties": {}}
                 }
             },
             {
-                "name": "escrever_arquivo",
-                "description": "Escreve conteúdo em um arquivo",
-                "input_schema": {
-                    "type": "object",
-                    "properties": {
-                        "caminho": {"type": "string", "description": "Caminho do arquivo"},
-                        "conteudo": {"type": "string", "description": "Conteúdo a escrever"}
-                    },
-                    "required": ["caminho", "conteudo"]
+                "type": "function",
+                "function": {
+                    "name": "ler_arquivo",
+                    "description": "Lê o conteúdo de um arquivo",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "caminho": {"type": "string", "description": "Caminho do arquivo"}
+                        },
+                        "required": ["caminho"]
+                    }
                 }
             },
             {
-                "name": "apagar_arquivo",
-                "description": "Apaga um arquivo",
-                "input_schema": {
-                    "type": "object",
-                    "properties": {
-                        "caminho": {"type": "string", "description": "Caminho do arquivo"}
-                    },
-                    "required": ["caminho"]
+                "type": "function",
+                "function": {
+                    "name": "escrever_arquivo",
+                    "description": "Escreve conteúdo em um arquivo",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "caminho": {"type": "string", "description": "Caminho do arquivo"},
+                            "conteudo": {"type": "string", "description": "Conteúdo a escrever"}
+                        },
+                        "required": ["caminho", "conteudo"]
+                    }
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "apagar_arquivo",
+                    "description": "Apaga um arquivo",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "caminho": {"type": "string", "description": "Caminho do arquivo"}
+                        },
+                        "required": ["caminho"]
+                    }
                 }
             },
         ]
-    
+
+    def _extrair_schema_parametros(self, cls_ferramenta) -> Dict[str, Any]:
+        """Extrai schema JSON dos parâmetros de uma ferramenta."""
+        # Mapeia nome da ferramenta para sua classe de parâmetros
+        mapa_params = {
+            "abrir_app": "ParametrosAbrirApp",
+            "executar_comando": "ParametrosExecutarComando",
+            "capturar_tela": "ParametrosCapturarTela",
+            "ler_arquivo": "ParametrosLerArquivo",
+            "escrever_arquivo": "ParametrosEscreverArquivo",
+            "apagar_arquivo": "ParametrosApagarArquivo",
+        }
+
+        nome = cls_ferramenta.get_nome()
+        params_class_name = mapa_params.get(nome)
+
+        if not params_class_name:
+            # Fallback genérico
+            return {"type": "object", "properties": {}}
+
+        # Importa a classe de parâmetros
+        try:
+            from src.ferramentas.interface import __dict__ as interface_dict
+        except ImportError:
+            from ferramentas.interface import __dict__ as interface_dict
+
+        params_cls = interface_dict.get(params_class_name)
+        if not params_cls:
+            return {"type": "object", "properties": {}}
+
+        # Extrai campos do dataclass
+        import dataclasses
+        props = {}
+        required = []
+
+        for field in dataclasses.fields(params_cls):
+            field_type = field.type
+            field_name = field.name
+
+            # Converte tipo Python para JSON schema
+            if hasattr(field_type, '__origin__'):
+                # Generic types (Optional, List, etc.)
+                from typing import get_origin, get_args
+                origin = get_origin(field_type)
+                args = get_args(field_type)
+
+                if origin is list or origin == list:
+                    props[field_name] = {"type": "array", "items": {"type": "string"}}
+                elif origin is dict:
+                    props[field_name] = {"type": "object"}
+                elif args and type(None) in args:
+                    # Optional[T] -> nullable
+                    non_none = [a for a in args if a is not type(None)]
+                    if non_none:
+                        inner_type = non_none[0]
+                        if inner_type == str:
+                            props[field_name] = {"type": "string"}
+                        elif inner_type == int:
+                            props[field_name] = {"type": "integer"}
+                        elif inner_type == bool:
+                            props[field_name] = {"type": "boolean"}
+                        else:
+                            props[field_name] = {"type": "string"}
+                    else:
+                        props[field_name] = {"type": "string"}
+                else:
+                    props[field_name] = {"type": "string"}
+            elif field_type == str:
+                props[field_name] = {"type": "string"}
+            elif field_type == int:
+                props[field_name] = {"type": "integer"}
+            elif field_type == bool:
+                props[field_name] = {"type": "boolean"}
+            elif field_type == float:
+                props[field_name] = {"type": "number"}
+            else:
+                props[field_name] = {"type": "string"}
+
+            # Verifica se é obrigatório (sem default)
+            if field.default == dataclasses.MISSING and field.default_factory == dataclasses.MISSING:
+                required.append(field_name)
+
+        return {
+            "type": "object",
+            "properties": props,
+            "required": required
+        }
+
+    def _chamar_api(
+        self,
+        mensagens: List[Dict[str, Any]],
+        tarefa: str = "chat_principal",
+        tools: Optional[List[Dict]] = None
+    ) -> RespostaAPI:
+        """Chama a API NVIDIA com function calling."""
+        client = self._obter_client()
+        system_prompt = self._carregar_system_prompt()
+        config = obter_config_tarefa(tarefa)
+
+        # Prepara mensagens com system prompt
+        mensagens_com_system = [{"role": "system", "content": system_prompt}] + mensagens
+
+        response = client.chat.completions.create(
+            model=config.modelo.value,
+            max_tokens=config.max_tokens,
+            temperature=config.temperatura,
+            top_p=config.top_p,
+            frequency_penalty=config.frequency_penalty,
+            presence_penalty=config.presence_penalty,
+            messages=mensagens_com_system,
+            tools=tools if (tools and config.suporta_tool_use) else None,
+            tool_choice="auto" if (tools and config.suporta_tool_use) else None,
+        )
+
+        # Processa resposta (formato OpenAI)
+        texto = ""
+        tool_calls = []
+
+        choice = response.choices[0]
+        if choice.message.content:
+            texto = self._sanitizar_texto(choice.message.content)
+
+        if choice.message.tool_calls:
+            for tc in choice.message.tool_calls:
+                tool_calls.append({
+                    "id": tc.id,
+                    "name": tc.function.name,
+                    "input": json.loads(tc.function.arguments) if tc.function.arguments else {}
+                })
+
+        return RespostaAPI(
+            texto=texto,
+            tool_calls=tool_calls,
+            stop_reason=choice.finish_reason or "stop"
+        )
+
     def _processar_tool_calls(self, tool_calls: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """Processa tool calls e delega para a interface de Ferramentas."""
         resultados = []
@@ -226,14 +431,14 @@ class LoopConversacional:
             nome = tool_call.get("name", "")
             args = tool_call.get("input", {})
             tool_id = tool_call.get("id", "")
-            
+
             # Emite evento de ação em andamento
             self.barramento.emitir_acao(nome, "em_andamento", f"Executando {nome} com args: {args}")
-            
+
             try:
                 # Delega para a interface de Ferramentas
                 resultado = executar_ferramenta(nome, **args)
-                
+
                 if "erro" in resultado:
                     self.barramento.emitir_acao(nome, "erro", resultado["erro"])
                     resultados.append({
@@ -259,93 +464,59 @@ class LoopConversacional:
                     "is_error": True
                 })
         return resultados
-    
-    def _chamar_api(self, mensagens: List[Dict[str, Any]]) -> RespostaAPI:
-        """Chama a API Anthropic com tool use."""
-        client = self._obter_client()
-        system_prompt = self._carregar_system_prompt()
-        tools = self._obter_tools_schema()
-        
-        response = client.messages.create(
-            model=self.modelo,
-            max_tokens=self.max_tokens,
-            temperature=self.temperatura,
-            system=system_prompt,
-            messages=mensagens,
-            tools=tools if tools else None,
-        )
-        
-        # Processa resposta
-        texto = ""
-        tool_calls = []
-        
-        for content in response.content:
-            if content.type == "text":
-                texto += content.text
-            elif content.type == "tool_use":
-                tool_calls.append({
-                    "id": content.id,
-                    "name": content.name,
-                    "input": content.input
-                })
-        
-        return RespostaAPI(
-            texto=texto,
-            tool_calls=tool_calls,
-            stop_reason=response.stop_reason
-        )
-    
+
     def processar_mensagem(self, mensagem_usuario: str) -> str:
         """
         Processa uma mensagem do usuário e retorna a resposta da Mel.
-        
+
         Fluxo:
         1. Emite 'pensando'
         2. Adiciona mensagem ao histórico
-        3. Chama API
+        3. Chama API NVIDIA (modelo principal com tool use)
         4. Se houver tool calls, executa e continua o loop
         5. Emite 'falando' com a resposta final
         6. Emite 'feliz' em sucesso ou 'confusa' em erro
         """
         # 1. Emite estado 'pensando'
         self.barramento.emitir_estado(EstadoAvatar.PENSANDO)
-        
+
         # 2. Adiciona mensagem do usuário ao histórico
         self.historico.append(Mensagem(role="user", content=mensagem_usuario))
-        
+
         # Prepara mensagens para API (apenas user/assistant)
         mensagens_api = [
             {"role": m.role, "content": m.content}
             for m in self.historico
             if m.role in ("user", "assistant")
         ]
-        
+
         try:
-            # Loop de tool use (máximo 5 iterações para evitar loops infinitos)
+            # Loop de tool use (máximo 5 iterações)
             max_iteracoes = 5
             resposta_final = ""
-            
+            tools = self._obter_tools_schema()
+
             for _ in range(max_iteracoes):
-                resposta = self._chamar_api(mensagens_api)
-                
+                resposta = self._chamar_api(mensagens_api, "chat_principal", tools)
+
                 if resposta.texto:
                     resposta_final = resposta.texto
                     # Adiciona resposta do assistant ao histórico
                     self.historico.append(Mensagem(role="assistant", content=resposta.texto))
                     mensagens_api.append({"role": "assistant", "content": resposta.texto})
-                
+
                 if not resposta.tool_calls:
                     # Sem tool calls, resposta final
                     break
-                
+
                 # Processa tool calls
                 tool_results = self._processar_tool_calls(resposta.tool_calls)
-                
+
                 # Adiciona resultados das tools ao histórico
                 for tr in tool_results:
                     self.historico.append(Mensagem(role="user", content=[tr]))
                     mensagens_api.append({"role": "user", "content": [tr]})
-            
+
             # Sintetiza a resposta para que o avatar acompanhe o áudio real.
             audio_path = ""
             if resposta_final.strip():
@@ -358,12 +529,12 @@ class LoopConversacional:
             # 5. Emite 'falando' com texto e WAV para os consumidores do barramento.
             self.barramento.emitir_estado(EstadoAvatar.FALANDO)
             self.barramento.emitir_fala(resposta_final, audio_path=audio_path)
-            
+
             # 6. Emite 'feliz' em sucesso
             self.barramento.emitir_estado(EstadoAvatar.FELIZ)
-            
+
             return resposta_final
-            
+
         except Exception as e:
             # Emite 'confusa' em erro
             self.barramento.emitir_estado(EstadoAvatar.CONFUSA)
@@ -397,7 +568,7 @@ class LoopConversacional:
         """Limpa o histórico de conversa."""
         self.historico.clear()
         self.barramento.emitir_estado(EstadoAvatar.IDLE)
-    
+
     def obter_historico(self) -> List[Mensagem]:
         """Retorna cópia do histórico de conversa."""
         return list(self.historico)

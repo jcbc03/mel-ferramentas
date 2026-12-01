@@ -30,6 +30,7 @@ a = Analysis(
         'tkinter',
         'tkinter.ttk',
         'pyttsx3',
+        'openai',
         'anthropic',
         'fastapi',
         'uvicorn',

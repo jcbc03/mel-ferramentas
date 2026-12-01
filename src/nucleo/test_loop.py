@@ -52,7 +52,7 @@ class TestIntegracaoAvatarAgente(unittest.TestCase):
         falas = []
         barramento.registrar_callback(TipoEvento.FALA, falas.append)
         loop = LoopConversacional(barramento=barramento, avatar_automatico=False)
-        loop._chamar_api = lambda _: RespostaAPI("Olá!", [], "end_turn")
+        loop._chamar_api = lambda *args, **kwargs: RespostaAPI("Olá!", [], "end_turn")
         loop._sintetizar_resposta = lambda texto: "C:/temp/mel-fala.wav"
 
         resposta = loop.processar_mensagem("Oi")
@@ -66,7 +66,7 @@ class TestIntegracaoAvatarAgente(unittest.TestCase):
         falas = []
         barramento.registrar_callback(TipoEvento.FALA, falas.append)
         loop = LoopConversacional(barramento=barramento, avatar_automatico=False)
-        loop._chamar_api = lambda _: RespostaAPI("Resposta sem áudio", [], "end_turn")
+        loop._chamar_api = lambda *args, **kwargs: RespostaAPI("Resposta sem áudio", [], "end_turn")
 
         def falhar(_):
             raise RuntimeError("TTS indisponível")
