@@ -85,6 +85,39 @@ pyinstaller mel.spec --clean
 
 ---
 
+## 🌀 Avatar 360° (Planejado — `relatorios/plano_avatar_360.md`)
+
+**Objetivo:** Rotação completa 360° horizontal (yaw) e vertical (pitch) via **mouse drag**.
+
+| Item | Detalhe |
+|------|---------|
+| **Arquitetura** | Mesh 3D simulado no Tkinter (Opção A) — sem nova dependência |
+| **Novo módulo** | `src/avatar/malha3d.py` — esfera UV + rotação + projeção MESH |
+| **Refatoração** | `src/avatar/janela.py` — mouse bindings + interpolação + animações |
+| **Asset crítico** | `assets/avatar/boca-fechada.jpg` → **equirectangular 2:1** (360°×180°) |
+| **Controles** | Drag = rotacionar • Scroll = zoom (opcional) • Duplo-clique = reset frente |
+| **Animações** | Respiração + boca + estados mantidos sobre rotação 3D |
+| **Tempo estimado** | 15-23h (2-4 dias) |
+
+### Pipeline Técnico
+```
+Imagem equirectangular (UV) 
+    → Rotação esfera (yaw/pitch) 
+    → Projeção ortográfica 2D 
+    → Malha MESH (Pillow) 
+    → + Deformação respiração/boca 
+    → + Tint estado 
+    → Frame final (30 FPS)
+```
+
+### Decisões Pendentes
+- [ ] Asset 360°: Blender / Stable Diffusion / asset store / foto 360°?
+- [ ] Zoom (scroll): incluir?
+- [ ] Auto-rotação no `--demo`: sim/não?
+- [ ] Reset duplo-clique: voltar para frente?
+
+---
+
 ## 🔧 Arquitetura
 
 ```
@@ -196,6 +229,7 @@ python run_mel.py --all
 
 ## 📋 Próximos Passos
 
+- [ ] **Avatar 360°** — Mesh 3D + Mouse Drag (`relatorios/plano_avatar_360.md`)
 - [ ] Piper TTS (voz neural local)
 - [ ] Build Tauri 2 nativo (requer Rust + MSVC/MinGW)
 - [ ] System Tray + persistência posição

@@ -108,4 +108,34 @@ Conforme PLANO.md e CONTRATOS.md:
 
 ---
 
-**Status geral:** ✅ Pronto para iniciar implementação — skills Orca verificadas, limites documentados, localização contratada, integração com barramento planejada. Aguardando próxima ordem para criar computador.py.
+## 7. Plano: Avatar 360° (Nova Demanda — 2026-12-02)
+
+**Arquivo detalhado:** `relatorios/plano_avatar_360.md`
+
+### 7.1 Resumo
+Implementar rotação 360° horizontal (yaw) e vertical (pitch) no avatar via **mouse drag**, usando **mesh 3D simulado no Tkinter** (Opção A).
+
+### 7.2 Arquitetura
+- Novo módulo: `src/avatar/malha3d.py` (matemática esférica + deformação MESH)
+- Refatoração: `src/avatar/janela.py` (mouse bindings + interpolação + integração animações)
+- Asset crítico: `assets/avatar/boca-fechada.jpg` → **equirectangular 2:1** (360°×180°)
+
+### 7.3 Etapas e Tempo
+| Etapa | Descrição | Horas |
+|-------|-----------|-------|
+| 1 | Criar `malha3d.py` com testes | 4-6h |
+| 2 | Asset equirectangular 2:1 | 2-4h (Owner) |
+| 3 | Mouse drag + interpolação em `janela.py` | 3-4h |
+| 4 | Combinar rotação + animações (respiração, boca, tint) | 3-4h |
+| 5 | Demo automático + edge cases | 3-5h |
+| **Total** | | **15-23h** |
+
+### 7.4 Decisões Pendentes (Owner)
+1. **Asset 360°:** Blender / Stable Diffusion / asset store / foto 360°?
+2. **Zoom (scroll):** Incluir?
+3. **Auto-rotação demo:** Sim/não?
+4. **Reset duplo-clique:** Voltar para frente?
+
+---
+
+**Status geral:** ✅ Mel Computador pronto para implementação | 🎯 Avatar 360° planejado — aguarda asset e aprovação para iniciar.
